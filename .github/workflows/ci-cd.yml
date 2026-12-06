@@ -29,8 +29,10 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen || uv sync
 
-      - name: Lint with ruff
-        run: uv run ruff check
+      - name: Lint and format check with ruff
+        run: |
+          uv run ruff check
+          uv run ruff format --check
 
       - name: Run unit tests
         run: uv run pytest

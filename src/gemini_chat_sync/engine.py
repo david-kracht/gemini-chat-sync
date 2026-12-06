@@ -9,7 +9,7 @@ Unterstuetzt:
 - Export von Text-/Code-Anhaengen & generierten/eingebetteten Bildern nach `attachments/`
 - Atomare Dateischreibvorgaenge, 1x Retry bei Fehlern & automatischen `sessions.md`-Rebuild
 
-Steuerung ueber Umgebungsvariable `GEMINI_SYNC_CONFIG_JSON` (gesetzt von `sync_cli.py`).
+Steuerung ueber Umgebungsvariable `GEMINI_SYNC_CONFIG_JSON` (gesetzt von `cli.py`).
 """
 
 from __future__ import annotations
@@ -240,7 +240,9 @@ def load_sidebar() -> list[dict]:
 	    };
 	  });
 	})()""")
-	assert items and any(x.get('title') for x in items), 'Sidebar-Titel sind leer (Seitenleiste eingeklappt oder nicht geladen) — breche ab!'
+	assert items and any(x.get('title') for x in items), (
+		'Sidebar-Titel sind leer (Seitenleiste eingeklappt oder nicht geladen) — breche ab!'
+	)
 	return items
 
 
@@ -300,7 +302,10 @@ def scroll_up_nudge() -> tuple[int, bool]:
 
 
 def extract_visible_turns() -> dict:
-	return js("(() => {\n" + HTML_TO_MD_JS + r"""
+	return js(
+		'(() => {\n'
+		+ HTML_TO_MD_JS
+		+ r"""
 	  const cw = document.querySelector('chat-window') || document;
 	  const turns = [];
 	  const uqs = Array.from(cw.querySelectorAll('user-query'));
@@ -348,12 +353,16 @@ def extract_visible_turns() -> dict:
 	    turns,
 	    canvases: Array.from(latestMap.entries()).map(([title, chipIdx]) => ({ title, chipIdx }))
 	  };
-	})()""")
+	})()"""
+	)
 
 
 def peek_last_turn_state() -> tuple[str, str]:
 	"""Return (last_turn_hash, last_canvas_fingerprint) without scrolling up."""
-	triple = js("(() => {\n" + HTML_TO_MD_JS + r"""
+	triple = js(
+		'(() => {\n'
+		+ HTML_TO_MD_JS
+		+ r"""
 	  const cw = document.querySelector('chat-window') || document;
 	  const uqs = cw.querySelectorAll('user-query');
 	  const mrs = cw.querySelectorAll('model-response');
@@ -372,11 +381,14 @@ def peek_last_turn_state() -> tuple[str, str]:
 	    ).filter(Boolean);
 	  }
 	  return [u, m, chips];
-	})()""")
+	})()"""
+	)
 	return turn_hash(triple[0], triple[1]), canvas_fingerprint(triple[2])
 
 
-def export_canvases(chat_dir: Path, canvases: list[dict], only_titles: set[str] | None = None) -> tuple[list[str], dict[str, str]]:
+def export_canvases(
+	chat_dir: Path, canvases: list[dict], only_titles: set[str] | None = None
+) -> tuple[list[str], dict[str, str]]:
 	"""Export latest version of canvases. Returns (list of rel paths, map title -> rel path)."""
 	if not canvases or not CFG.get('export_canvas', True):
 		return [], {}
@@ -416,7 +428,8 @@ def export_canvases(chat_dir: Path, canvases: list[dict], only_titles: set[str] 
 					has_web_preview = js("Boolean(document.querySelector('web-preview'))")
 					targets = cdp('Target.getTargets').get('targetInfos', [])
 					scf = [
-						t for t in targets
+						t
+						for t in targets
 						if 'scf.usercontent.goog' in (t.get('url') or '') and t.get('targetId') not in before_scf_ids
 					]
 					if has_web_preview or scf:
@@ -490,7 +503,10 @@ def export_canvases(chat_dir: Path, canvases: list[dict], only_titles: set[str] 
 				except Exception:
 					pass
 
-				c_res = js("(() => {\n" + HTML_TO_MD_JS + r"""
+				c_res = js(
+					'(() => {\n'
+					+ HTML_TO_MD_JS
+					+ r"""
 				  const ed = document.querySelector('immersive-editor .ProseMirror, immersive-editor .cm-content, code-immersive .cm-content, immersive-editor pre');
 				  if (ed && (ed.innerText || '').trim().length > 0) {
 				    if (ed.classList.contains('cm-content') || ed.tagName === 'PRE') {
@@ -504,7 +520,8 @@ def export_canvases(chat_dir: Path, canvases: list[dict], only_titles: set[str] 
 				    return {ok: true, kind: 'md', content: htmlToMd(ip)};
 				  }
 				  return {ok: false};
-				})()""")
+				})()"""
+				)
 				if c_res.get('ok'):
 					break
 			close_immersive_panels()
@@ -540,7 +557,7 @@ def export_attachments(chat_dir: Path, turns: list[dict], start_num: int = 1) ->
 	# 1. Text/Code File Uploads ueber button.new-file-preview-file
 	all_file_names = []
 	for t in turns:
-		for fn in (t.get('files') or []):
+		for fn in t.get('files') or []:
 			if fn not in seen_files:
 				seen_files.add(fn)
 				all_file_names.append(fn)
@@ -566,7 +583,8 @@ def export_attachments(chat_dir: Path, turns: list[dict], start_num: int = 1) ->
 			content = ''
 			for _ in range(18):
 				time.sleep(0.25)
-				content = js(f"""(() => {{
+				content = (
+					js(f"""(() => {{
 				  const v = document.querySelector('immersive-sources-files-viewer, immersive-panel');
 				  if (!v) return '';
 				  const dcs = Array.from(v.querySelectorAll('.drive-viewer-text-content'));
@@ -588,7 +606,9 @@ def export_attachments(chat_dir: Path, turns: list[dict], start_num: int = 1) ->
 				  }}
 				  const fallback = v.querySelector('pre, code, .cm-content');
 				  return fallback ? (fallback.innerText || '') : '';
-				}})()""") or ''
+				}})()""")
+					or ''
+				)
 				if content.strip():
 					break
 			close_immersive_panels()
@@ -626,7 +646,11 @@ def export_attachments(chat_dir: Path, turns: list[dict], start_num: int = 1) ->
 				if not fetched or not fetched.get('b64'):
 					continue
 				ct = (fetched.get('ct') or 'image/png').lower()
-				ext = '.jpg' if ('jpeg' in ct or 'jpg' in ct) else ('.webp' if 'webp' in ct else ('.gif' if 'gif' in ct else '.png'))
+				ext = (
+					'.jpg'
+					if ('jpeg' in ct or 'jpg' in ct)
+					else ('.webp' if 'webp' in ct else ('.gif' if 'gif' in ct else '.png'))
+				)
 				raw = base64.b64decode(fetched['b64'])
 				digest = hashlib.sha256(raw).hexdigest()[:8]
 				fname = f'turn{turn_num}_{role}_{idx}_{digest}{ext}'
@@ -663,23 +687,27 @@ def format_turns_md(turns: list[dict], start_num: int, title_map: dict[str, str]
 		user_txt = t.get('userText') or '*(kein Text)*'
 		files = t.get('files') or []
 		if files:
-			file_links = ', '.join(f'[`{sanitize_filename(f)}`](./attachments/{sanitize_filename(f).replace(" ", "%20")})' for f in files)
+			file_links = ', '.join(
+				f'[`{sanitize_filename(f)}`](./attachments/{sanitize_filename(f).replace(" ", "%20")})' for f in files
+			)
 			user_txt += f'\n\n> 📎 **Anhänge:** {file_links}'
 		model_md = inject_inline_canvas_links(t.get('modelMd') or '*(keine Antwort)*', title_map)
 		if offset in img_links:
 			model_md += '\n\n' + '\n'.join(img_links[offset])
-		out.extend([
-			f'## Turn {num}',
-			'',
-			'### 👤 User',
-			user_txt,
-			'',
-			'### 🤖 Gemini',
-			model_md,
-			'',
-			'---',
-			'',
-		])
+		out.extend(
+			[
+				f'## Turn {num}',
+				'',
+				'### 👤 User',
+				user_txt,
+				'',
+				'### 🤖 Gemini',
+				model_md,
+				'',
+				'---',
+				'',
+			]
+		)
 	return out
 
 
@@ -763,23 +791,27 @@ def backward_delta_sync_chat(item: dict, existing_meta: dict) -> dict:
 	last_cfp = canvas_fingerprint((turns[-1].get('canvasMeta') or []) if turns else [])
 	now_iso = datetime.now(UTC).astimezone().isoformat(timespec='seconds')
 	new_topics = ' | '.join((t.get('userText') or '')[:120].replace('\n', ' ') for t in delta_turns)
-	scope_drift = f'+{len(delta_turns)} Turn(s) seit letztem Sync: {new_topics[:260]}' if delta_turns else existing_meta.get('scope_drift')
+	scope_drift = (
+		f'+{len(delta_turns)} Turn(s) seit letztem Sync: {new_topics[:260]}' if delta_turns else existing_meta.get('scope_drift')
+	)
 
-	existing_meta.update({
-		'title': item['title'],
-		'pinned': item['pinned'],
-		'sidebar_index': item['sidebar_index'],
-		'turns_count': total_turns,
-		'last_turn_hash': turn_hash(last_u, last_m),
-		'last_canvas_fp': last_cfp,
-		'turn_hashes': new_hashes[-20:],
-		'last_user_preview': last_u[:200],
-		'canvas_files': all_canvas,
-		'attachment_files': all_attachments,
-		'scope_drift': scope_drift,
-		'deleted_in_web': False,
-		'last_synced': now_iso,
-	})
+	existing_meta.update(
+		{
+			'title': item['title'],
+			'pinned': item['pinned'],
+			'sidebar_index': item['sidebar_index'],
+			'turns_count': total_turns,
+			'last_turn_hash': turn_hash(last_u, last_m),
+			'last_canvas_fp': last_cfp,
+			'turn_hashes': new_hashes[-20:],
+			'last_user_preview': last_u[:200],
+			'canvas_files': all_canvas,
+			'attachment_files': all_attachments,
+			'scope_drift': scope_drift,
+			'deleted_in_web': False,
+			'last_synced': now_iso,
+		}
+	)
 	atomic_write_json(chat_dir / 'meta.json', existing_meta)
 	return existing_meta
 
@@ -808,10 +840,10 @@ def full_export_chat(item: dict, existing_meta: dict | None) -> dict:
 
 	clean_url = extracted.get('url') or f'https://gemini.google.com/app/{cid}'
 	md_lines = [
-		f"# {item['title']} (`{cid}`)",
+		f'# {item["title"]} (`{cid}`)',
 		'',
 		f'- **Chat-ID:** `{cid}`',
-		f"- **Pinned:** {'Ja 📌' if item['pinned'] else 'Nein'}",
+		f'- **Pinned:** {"Ja 📌" if item["pinned"] else "Nein"}',
 		f'- **URL:** {clean_url}',
 		f'- **Turns:** {len(turns)}',
 		'',
@@ -917,7 +949,11 @@ def run_sync() -> None:
 	tabs = list_tabs()
 	gem_tabs = [t for t in tabs if 'gemini.google.com/app' in (t.get('url') or '').lower()]
 	if not gem_tabs:
-		gem_tabs = [t for t in tabs if 'gemini.google.com' in (t.get('url') or '').lower() and '/share/' not in (t.get('url') or '').lower()]
+		gem_tabs = [
+			t
+			for t in tabs
+			if 'gemini.google.com' in (t.get('url') or '').lower() and '/share/' not in (t.get('url') or '').lower()
+		]
 	if gem_tabs:
 		switch_tab(gem_tabs[0]['targetId'])
 	else:
@@ -1030,13 +1066,15 @@ def run_sync() -> None:
 					or meta.get('deleted_in_web')
 				)
 				if changed_meta:
-					meta.update({
-						'title': item['title'],
-						'pinned': item['pinned'],
-						'sidebar_index': item['sidebar_index'],
-						'deleted_in_web': False,
-						'last_synced': now_iso,
-					})
+					meta.update(
+						{
+							'title': item['title'],
+							'pinned': item['pinned'],
+							'sidebar_index': item['sidebar_index'],
+							'deleted_in_web': False,
+							'last_synced': now_iso,
+						}
+					)
 					if not dry_run:
 						atomic_write_json(mpath, meta)
 					report['meta_only'].append((cid, item['title']))
@@ -1063,7 +1101,11 @@ def run_sync() -> None:
 				if mode == 'full' or existing_meta is None or existing_meta.get('turns_count') is None:
 					if dry_run:
 						report['full_exported'].append((cid, item['title'], 'dry-run'))
-						meta = existing_meta or {'title': item['title'], 'pinned': item['pinned'], 'sidebar_index': item['sidebar_index']}
+						meta = existing_meta or {
+							'title': item['title'],
+							'pinned': item['pinned'],
+							'sidebar_index': item['sidebar_index'],
+						}
 					else:
 						meta = full_export_chat(item, existing_meta)
 						if existing_meta is None or existing_meta.get('turns_count') is None:
@@ -1095,14 +1137,16 @@ def run_sync() -> None:
 						)
 						meta = existing_meta
 						if changed_meta:
-							meta.update({
-								'title': item['title'],
-								'pinned': item['pinned'],
-								'sidebar_index': item['sidebar_index'],
-								'last_canvas_fp': cur_cfp,
-								'deleted_in_web': False,
-								'last_synced': now_iso,
-							})
+							meta.update(
+								{
+									'title': item['title'],
+									'pinned': item['pinned'],
+									'sidebar_index': item['sidebar_index'],
+									'last_canvas_fp': cur_cfp,
+									'deleted_in_web': False,
+									'last_synced': now_iso,
+								}
+							)
 							if not dry_run:
 								atomic_write_json(mpath, meta)
 							report['meta_only'].append((cid, item['title']))
@@ -1132,11 +1176,14 @@ def run_sync() -> None:
 			}
 
 	if not dry_run:
-		atomic_write_json(STATE_PATH, {
-			'last_sync': now_iso,
-			'total_live': len(live),
-			'chats': new_state_chats,
-		})
+		atomic_write_json(
+			STATE_PATH,
+			{
+				'last_sync': now_iso,
+				'total_live': len(live),
+				'chats': new_state_chats,
+			},
+		)
 		rebuild_stats = rebuild_sessions(BASE, preserve_marked=not apply_deletes)
 		report['sessions_rebuilt'] = rebuild_stats
 

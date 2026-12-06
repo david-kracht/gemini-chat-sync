@@ -1,6 +1,6 @@
 [project]
 name = "gemini-chat-sync"
-version = "0.1.0"
+version = "1.0.0"
 description = "Incremental backup, overview indexing, and bidirectional sync for Google Gemini Web chats (CLI + Agent Skill)"
 authors = [{ name = "David Kracht", email = "david.kracht@mail.de" }]
 license = "MIT"
@@ -8,7 +8,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 keywords = ["gemini", "backup", "sync", "browser-use", "cdp", "agent-skill", "markdown"]
 classifiers = [
-	"Development Status :: 4 - Beta",
+	"Development Status :: 5 - Production/Stable",
 	"Intended Audience :: Developers",
 	"License :: OSI Approved :: MIT License",
 	"Operating System :: OS Independent",
@@ -26,6 +26,7 @@ dependencies = [
 Homepage = "https://github.com/david-kracht/gemini-chat-sync"
 Repository = "https://github.com/david-kracht/gemini-chat-sync"
 Issues = "https://github.com/david-kracht/gemini-chat-sync/issues"
+Changelog = "https://github.com/david-kracht/gemini-chat-sync/blob/main/CHANGELOG.md"
 
 [project.scripts]
 gemini-chat-sync = "gemini_chat_sync.cli:main"
@@ -49,6 +50,7 @@ include = [
 	"src/gemini_chat_sync/skills/**/*.md",
 	"tests/**/*.py",
 	"README.md",
+	"CHANGELOG.md",
 	"LICENSE",
 	"pyproject.toml",
 ]

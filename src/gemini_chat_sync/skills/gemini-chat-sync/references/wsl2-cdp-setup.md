@@ -13,7 +13,11 @@ When running `gemini-chat-sync` inside WSL2 while Chrome runs on Windows:
    Sign in to `https://gemini.google.com/app` once in that profile.
 
 2. **Connect from WSL2:**
-   WSL2 mirrored networking exposes `127.0.0.1:9223` directly. Pass `--cdp-url` and `--daemon` (or set `BU_CDP_URL` and `BU_NAME`):
+   WSL2 mirrored networking exposes `127.0.0.1:9222` and `127.0.0.1:9223` directly, and `gemini-chat-sync` **auto-detects** both ports out of the box:
+   ```bash
+   gemini-chat-sync --out-dir /path/to/backup --doctor
+   ```
+   To target a different port or explicit daemon name, pass `--cdp-url` and `--daemon` (or export `BU_CDP_URL` / `BU_NAME`):
    ```bash
    gemini-chat-sync \
      --out-dir /path/to/backup \

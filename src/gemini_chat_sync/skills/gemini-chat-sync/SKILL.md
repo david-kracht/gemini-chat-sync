@@ -20,8 +20,9 @@ gemini-chat-sync --out-dir <BACKUP_DIR> --doctor
 ```
 
 - If `gemini-chat-sync` is not installed yet: `uv tool install gemini-chat-sync` (or run via `uvx gemini-chat-sync ...`).
-- For local desktop Chrome, omit `--cdp-url` and `--daemon`.
-- For WSL2 / remote Chrome CDP (e.g. Windows Chrome on port `9223`), pass `--cdp-url http://127.0.0.1:9223 --daemon win-dev` (or export `BU_CDP_URL` / `BU_NAME`). Proxy environment variables are stripped automatically. See [WSL2 CDP Setup](./references/wsl2-cdp-setup.md) if connection fails.
+- Running Chrome CDP endpoints on `127.0.0.1:9222` or `127.0.0.1:9223` (including dedicated Chrome profiles or WSL2 host Chrome) are **auto-detected** automatically.
+- For local desktop Chrome with `chrome://inspect/#remote-debugging`, omit `--cdp-url` and `--daemon`.
+- For custom CDP ports/hosts or an explicit daemon name, pass `--cdp-url http://127.0.0.1:<port> --daemon <name>` (or export `BU_CDP_URL` / `BU_NAME`). Proxy environment variables are stripped automatically. See [WSL2 CDP Setup](./references/wsl2-cdp-setup.md) if running inside WSL2 with Windows Chrome.
 
 ## Fine-Grained Sync Modes
 

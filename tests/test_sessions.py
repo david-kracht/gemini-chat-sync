@@ -9,11 +9,13 @@ from gemini_chat_sync.sessions import parse_marked_deletions, rebuild_sessions
 def test_parse_marked_deletions_de_and_en(tmp_path: Path) -> None:
 	sessions = tmp_path / 'sessions.md'
 	sessions.write_text(
-		'\n'.join([
-			'- **#1** 📌 **[Chat A](./chats/aaaa1111bbbb2222/chat.md)** (`aaaa1111bbbb2222`) — Löschen: [x]',
-			'- **#2** **[Chat B](./chats/cccc3333dddd4444/chat.md)** (`cccc3333dddd4444`) — Löschen: [ ]',
-			'- **#3** **[Chat C](./chats/eeee5555ffff6666/chat.md)** (`eeee5555ffff6666`) — Delete: [X]',
-		])
+		'\n'.join(
+			[
+				'- **#1** 📌 **[Chat A](./chats/aaaa1111bbbb2222/chat.md)** (`aaaa1111bbbb2222`) — Löschen: [x]',
+				'- **#2** **[Chat B](./chats/cccc3333dddd4444/chat.md)** (`cccc3333dddd4444`) — Löschen: [ ]',
+				'- **#3** **[Chat C](./chats/eeee5555ffff6666/chat.md)** (`eeee5555ffff6666`) — Delete: [X]',
+			]
+		)
 		+ '\n',
 		encoding='utf-8',
 	)

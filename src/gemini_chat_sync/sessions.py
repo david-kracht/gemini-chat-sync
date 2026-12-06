@@ -165,13 +165,15 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 		lines.extend(_format_entry(i, m, marked_set))
 
 	if deleted_metas:
-		lines.extend([
-			'',
-			'---',
-			'',
-			f'## 🗄️ Im Web gelöscht, lokal archiviert ({len(deleted_metas)})',
-			'',
-		])
+		lines.extend(
+			[
+				'',
+				'---',
+				'',
+				f'## 🗄️ Im Web gelöscht, lokal archiviert ({len(deleted_metas)})',
+				'',
+			]
+		)
 		for m in deleted_metas:
 			cid = m['cid']
 			title = (m.get('title') or '(Ohne Titel)').replace('[', '\\[').replace(']', '\\]')
