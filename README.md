@@ -1,18 +1,55 @@
-# gemini-chat-sync (agent skill)
+<div align="center">
 
-Incremental backup, overview indexing, and bidirectional sync for **Google Gemini Web** (`gemini.google.com`) over Chrome DevTools Protocol (CDP) via [`browser-use`](https://github.com/browser-use/browser-use) — packaged as a `uv` Python CLI with a built-in multi-framework **Agent Skill**.
+# gemini-chat-sync
 
-See [CHANGELOG.md](./CHANGELOG.md) for release history and `1.1.0` highlights.
+**Incremental Markdown, KaTeX, Canvas & HTML/WebGL backup, overview indexing, and bidirectional sync for Google Gemini Web — built as a `uv` CLI & multi-framework Agent Skill powered by [`browser-use`](https://github.com/browser-use/browser-use).**
+
+[![PyPI version](https://img.shields.io/pypi/v/gemini-chat-sync.svg?color=38bdf8)](https://pypi.org/project/gemini-chat-sync/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/gemini-chat-sync.svg?color=34d399)](https://pypi.org/project/gemini-chat-sync/)
+[![Python](https://img.shields.io/pypi/pyversions/gemini-chat-sync.svg)](https://pypi.org/project/gemini-chat-sync/)
+[![CI/CD](https://github.com/david-kracht/gemini-chat-sync/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/david-kracht/gemini-chat-sync/actions/workflows/ci-cd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/david-kracht/gemini-chat-sync/blob/main/LICENSE)
+[![Powered by browser-use](https://img.shields.io/badge/Powered%20by-browser--use-a78bfa)](https://github.com/browser-use/browser-use)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Antigravity%20%7C%20Claude%20%7C%20Codex%20%7C%20Cursor-60a5fa)](#built-for-the-agentic-ecosystem)
+
+[Why This Exists](#why-this-exists) · [Quickstart](#quickstart) · [Ecosystem](#built-for-the-agentic-ecosystem) · [Features](#key-features) · [i18n](#internationalization-i18n) · [Troubleshooting](#troubleshooting) · [Changelog](https://github.com/david-kracht/gemini-chat-sync/blob/main/CHANGELOG.md)
+
+<br />
+
+<img src="https://raw.githubusercontent.com/david-kracht/gemini-chat-sync/main/docs/assets/demo.gif" alt="gemini-chat-sync CLI and Agent Skill showcase demo" width="900" />
+
+</div>
 
 ---
 
 ## Why This Exists
 
-Some of my best engineering ideas refuse to wait until I am sitting at my desk. They ambush me on trains, waiting somewhere in doctor's waiting rooms, or halfway through a walk — and naturally end up in **Google Gemini** on my phone or in a browser tab. By the time I am back in my actual development environment, those fleeting sparks have usually evolved into concrete concepts, trade-off analyses, and implementation proposals… neatly trapped behind a web UI, completely decoupled from my workspace and the **Antigravity** framework.
+Some of my best engineering ideas refuse to wait until I am sitting at my desk. They ambush me on trains, in airport lounges, or halfway through a walk — and naturally end up in **[Google Gemini](https://gemini.google.com/app)** on my phone or in a browser tab. By the time I am back in my actual development environment, those fleeting sparks have usually evolved into concrete concepts, trade-off analyses, and implementation proposals… neatly trapped behind a web UI, completely decoupled from my workspace and the **Antigravity** framework.
 
 Nothing kills momentum faster than manual copy-paste archaeology across a dozen browser tabs just to give your coding agent context you *already* worked out yesterday. The missing bridge between Gemini Web conversations and a holistic, local agentic dev workflow felt like an unnecessary hurdle — so I built the bridge myself.
 
-`gemini-chat-sync` is the pragmatic cure: a lightweight CLI and Agent Skill that pulls your Gemini Web chats, KaTeX math, Canvas documents, standalone HTML demos, and attachments straight into a clean, versionable local folder structure. Think of it as booking your on-the-go brainstorming a direct flight into your repo — no manual exports, no lost context, and ready for Antigravity (or any other coding agent) to pick up right where your trip left off.
+`gemini-chat-sync` is the pragmatic cure: a lightweight CLI and Agent Skill built on [`browser-use`](https://github.com/browser-use/browser-use) that pulls your Gemini Web chats, KaTeX math, Canvas documents, standalone HTML/WebGL demos, and attachments straight into a clean, versionable local folder structure. Think of it as booking your on-the-go brainstorming a direct flight into your repo — no manual exports, no lost context, and ready for **Antigravity** (or any other coding agent) to pick up right where your trip left off.
+
+### How It Compares
+
+| Capability | Manual Copy-Paste | Google Takeout | `gemini-chat-sync` |
+| :--- | :---: | :---: | :---: |
+| Fast sidebar overview without opening chats | ❌ | ❌ | ✅ (`--mode overview`) |
+| Incremental backward-delta sync (append only new turns) | ❌ | ❌ | ✅ (`--mode sync`) |
+| Clean KaTeX math (`$...$` / `$$...$$`) & inline file links | ⚠️ Manual | ❌ Raw HTML | ✅ Automatic |
+| Unmodified standalone Canvas `.html` / WebGL demos | ❌ | ❌ | ✅ (*Download code* hook) |
+| Safe bidirectional deletion (`Delete: [x]` + `--dry-run`) | ❌ | ❌ | ✅ With local archive |
+| Native Agent Skill (`SKILL.md`) for Antigravity & coding agents | ❌ | ❌ | ✅ One-command install |
+
+---
+
+## Built for the Agentic Ecosystem
+
+`gemini-chat-sync` connects three ecosystems into one seamless local workflow:
+
+- **[Google Gemini Web](https://gemini.google.com/app)** — Captures your real conversations, Canvas docs (`.md`, `.txt`, `.html`), uploaded source files, and generated images into stable, Git-friendly folders (`chats/<cid>/`).
+- **[`browser-use`](https://github.com/browser-use/browser-use) & [`browser-harness`](https://github.com/browser-use/browser-harness)** — Built directly on the `browser-use` 1.0 CLI over Chrome DevTools Protocol (CDP), inheriting resilient single-tab navigation, proxy-safe local CDP, and the multi-framework `skill install` workflow.
+- **Google Antigravity & Multi-Framework Agent Skills (`SKILL.md`)** — Ships with a built-in installer (`gemini-chat-sync skill install`) targeting **Antigravity** (`~/.gemini/config/skills/`), **Claude Code**, **OpenAI Codex**, **GitHub Copilot**, **Cursor**, **Gemini CLI**, **OpenCode**, **OpenClaw**, and universal `~/.agents/skills/`.
 
 ---
 
@@ -21,7 +58,7 @@ Nothing kills momentum faster than manual copy-paste archaeology across a dozen 
 - **[`uv`](https://docs.astral.sh/uv/)** (Python `>= 3.11`)
 - **Google Chrome** (or Chromium) signed in to [gemini.google.com/app](https://gemini.google.com/app)
 
-> `browser-use` is installed automatically alongside `gemini-chat-sync` — no separate browser driver setup is required.
+> [`browser-use`](https://pypi.org/project/browser-use/) is installed automatically alongside `gemini-chat-sync` — no separate browser driver setup is required.
 
 ---
 
@@ -30,7 +67,7 @@ Nothing kills momentum faster than manual copy-paste archaeology across a dozen 
 ### 1. Install CLI & Agent Skill
 
 ```bash
-# Install the CLI globally as a uv tool (includes browser-use)
+# Install the CLI globally as a uv tool (brings browser-use along automatically)
 uv tool install gemini-chat-sync
 
 # Install the Agent Skill into all detected agent frameworks
@@ -101,13 +138,13 @@ Then:
 > export GEMINI_SYNC_DIR="$HOME/gemini-backup"
 > export GEMINI_SYNC_LANG="en"   # or "de"
 > ```
-> Running inside **WSL2 with Windows Chrome**? Start Windows Chrome on port `9222` or `9223` and it is auto-detected immediately — see [WSL2 CDP Setup](./src/gemini_chat_sync/skills/gemini-chat-sync/references/wsl2-cdp-setup.md) for the one-liner.
+> Running inside **WSL2 with Windows Chrome**? Start Windows Chrome on port `9222` or `9223` and it is auto-detected immediately — see [WSL2 CDP Setup](https://github.com/david-kracht/gemini-chat-sync/blob/main/src/gemini_chat_sync/skills/gemini-chat-sync/references/wsl2-cdp-setup.md).
 
 ### 3. Use via Agent Skill or CLI
 
-#### Using the Agent Skill
+#### Using the Agent Skill (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, OpenClaw)
 
-Once installed (`gemini-chat-sync skill install`), restart or reload your coding agent if needed and invoke `/gemini-chat-sync` (or describe the task in plain language):
+Once installed (`gemini-chat-sync skill install`), reload your coding agent if needed and invoke `/gemini-chat-sync` (or describe the task in plain language):
 
 - **Fast sidebar overview (no chats opened):**
   > *"Use `/gemini-chat-sync` to create an overview of my Gemini chats in `~/gemini-backup`."*
@@ -115,7 +152,7 @@ Once installed (`gemini-chat-sync skill install`), restart or reload your coding
   > *"Use `/gemini-chat-sync` to fully export chats `eea5bbd08e2efde6` and `184dac9174db230a` to `~/gemini-backup`."*
 - **Incremental sync of all chats:**
   > *"Sync all new Gemini chat turns and Canvas artifacts into `~/gemini-backup`."*
-- **Using German output or a custom CDP port:**
+- **German output or custom CDP port:**
   > *"Use `/gemini-chat-sync` with `--lang de` and CDP `127.0.0.1:9222` to build a chat overview in `~/gemini-backup`."*
 - **Safe deletion workflow:**
   Mark unwanted chats in `sessions.md` by changing `Delete: [ ]` (or `Löschen: [ ]`) to `[x]`, then ask your agent to preview deletions (`--dry-run`). The skill enforces explicit user confirmation before ever running `--apply-deletes`.
@@ -202,10 +239,10 @@ export GEMINI_SYNC_LANG=de
 ```
 
 **Architecture & Adding a New Language:**
-Translations live as zero-dependency, flat JSON catalogs in [`src/gemini_chat_sync/locales/`](./src/gemini_chat_sync/locales/) (`en.json` is the canonical source of truth and automatic per-key fallback). Locales are auto-discovered at runtime — including their localized deletion checkbox labels (`Delete: [x]`, `Löschen: [x]`, etc.), so switching languages never loses existing delete marks.
+Translations live as zero-dependency, flat JSON catalogs in [`src/gemini_chat_sync/locales/`](https://github.com/david-kracht/gemini-chat-sync/tree/main/src/gemini_chat_sync/locales) (`en.json` is the canonical source of truth and automatic per-key fallback). Locales are auto-discovered at runtime — including their localized deletion checkbox labels (`Delete: [x]`, `Löschen: [x]`, etc.), so switching languages never loses existing delete marks.
 
 To contribute a new language (e.g. French `fr`):
-1. Copy [`src/gemini_chat_sync/locales/en.json`](./src/gemini_chat_sync/locales/en.json) to `src/gemini_chat_sync/locales/fr.json`.
+1. Copy [`src/gemini_chat_sync/locales/en.json`](https://github.com/david-kracht/gemini-chat-sync/blob/main/src/gemini_chat_sync/locales/en.json) to `src/gemini_chat_sync/locales/fr.json`.
 2. Translate the string values while keeping all `{placeholder}` tokens intact (no Python code changes required).
 3. Run `uv run pytest` — `tests/test_i18n.py` automatically validates key completeness and `{placeholder}` parity across every bundled locale.
 
@@ -223,7 +260,7 @@ To contribute a new language (e.g. French `fr`):
 
 ---
 
-## Development
+## Development & Contributing
 
 ```bash
 uv sync
@@ -232,4 +269,10 @@ uv run ruff check && uv run ruff format --check
 uv build
 ```
 
-See [CHANGELOG.md](./CHANGELOG.md) for all releases.
+Contributions — including new `locales/<lang>.json` translations, bug reports, and ideas — are welcome via [GitHub Issues](https://github.com/david-kracht/gemini-chat-sync/issues) and PRs. See [CHANGELOG.md](https://github.com/david-kracht/gemini-chat-sync/blob/main/CHANGELOG.md) for all releases.
+
+---
+
+## License
+
+MIT — see [LICENSE](https://github.com/david-kracht/gemini-chat-sync/blob/main/LICENSE).

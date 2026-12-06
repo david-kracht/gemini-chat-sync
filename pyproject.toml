@@ -1,22 +1,47 @@
 [project]
 name = "gemini-chat-sync"
-version = "1.1.0"
+version = "1.1.1"
 description = "Incremental backup, overview indexing, and bidirectional sync for Google Gemini Web chats (CLI + Agent Skill)"
 authors = [{ name = "David Kracht", email = "david.kracht@mail.de" }]
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.11"
-keywords = ["gemini", "backup", "sync", "browser-use", "cdp", "agent-skill", "markdown"]
+keywords = [
+	"gemini",
+	"google-gemini",
+	"gemini-web",
+	"antigravity",
+	"browser-use",
+	"agent-skill",
+	"claude-code",
+	"codex",
+	"cursor",
+	"gemini-cli",
+	"openclaw",
+	"backup",
+	"sync",
+	"cdp",
+	"markdown",
+	"katex",
+	"canvas",
+	"i18n",
+]
 classifiers = [
 	"Development Status :: 5 - Production/Stable",
+	"Environment :: Console",
 	"Intended Audience :: Developers",
 	"License :: OSI Approved :: MIT License",
+	"Natural Language :: English",
+	"Natural Language :: German",
 	"Operating System :: OS Independent",
 	"Programming Language :: Python :: 3",
 	"Programming Language :: Python :: 3.11",
 	"Programming Language :: Python :: 3.12",
 	"Programming Language :: Python :: 3.13",
 	"Programming Language :: Python :: 3.14",
+	"Topic :: Scientific/Engineering :: Artificial Intelligence",
+	"Topic :: Software Development :: Libraries :: Python Modules",
+	"Topic :: Utilities",
 ]
 dependencies = [
 	"browser-use>=1.0.0",
@@ -25,6 +50,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/david-kracht/gemini-chat-sync"
 Repository = "https://github.com/david-kracht/gemini-chat-sync"
+Documentation = "https://github.com/david-kracht/gemini-chat-sync#quickstart"
 Issues = "https://github.com/david-kracht/gemini-chat-sync/issues"
 Changelog = "https://github.com/david-kracht/gemini-chat-sync/blob/main/CHANGELOG.md"
 

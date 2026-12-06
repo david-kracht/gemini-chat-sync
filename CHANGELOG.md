@@ -5,6 +5,15 @@ All notable changes to **gemini-chat-sync** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-06
+
+### Changed
+
+- **README & PyPI Visibility Refresh:**
+  - Added animated showcase GIF (`docs/assets/demo.gif`), PyPI/CI/ecosystem badges, comparison table, and explicit ecosystem documentation for Google Gemini Web, `browser-use` / `browser-harness`, and Antigravity + multi-framework Agent Skills.
+  - Switched all `README.md` links to PyPI-safe absolute GitHub URLs.
+  - Expanded PyPI package keywords, classifiers, and project URLs (`Documentation`) for improved discoverability.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
@@ -46,5 +55,6 @@ Initial stable release of **gemini-chat-sync** — a dual-use CLI and multi-fram
   - Automatic loopback CDP discovery on ports `9222`/`9223` (with isolated port-scoped daemon naming) plus fail-fast local browser preflight checks (`--doctor` and sync runs) so missing local Chrome never triggers broken fallback browser launches.
   - Automatic proxy environment variable stripping for local CDP connections, single-tab hard navigation (`CDP Page.navigate`) to prevent SPA cross-chat DOM bleed, atomic file writes, cross-platform `.sync.lock` concurrency guard, and 1× retry with `SYNC_REPORT` JSON output.
 
+[1.1.1]: https://github.com/david-kracht/gemini-chat-sync/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/david-kracht/gemini-chat-sync/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/david-kracht/gemini-chat-sync/releases/tag/v1.0.0
