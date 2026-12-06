@@ -36,6 +36,7 @@ _DEFAULT_CFG = {
 	'apply_deletes': False,
 	'purge_local': False,
 	'marked_deletes': [],
+	'lang': 'en',
 	'pkg_src_dir': '',
 }
 CFG = dict(_DEFAULT_CFG)
@@ -49,7 +50,11 @@ _pkg_src = CFG.get('pkg_src_dir')
 if _pkg_src and _pkg_src not in sys.path:
 	sys.path.insert(0, _pkg_src)
 
+from gemini_chat_sync.i18n import normalize_lang
+from gemini_chat_sync.i18n import t as tr
 from gemini_chat_sync.sessions import atomic_write_json, atomic_write_text, parse_marked_deletions, rebuild_sessions
+
+LANG = normalize_lang(CFG.get('lang'))
 
 CHATS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -682,16 +687,16 @@ def inject_inline_canvas_links(model_md: str, title_map: dict[str, str]) -> str:
 
 def format_turns_md(turns: list[dict], start_num: int, title_map: dict[str, str], img_links: dict[int, list[str]]) -> list[str]:
 	out: list[str] = []
-	for offset, t in enumerate(turns):
+	for offset, t_item in enumerate(turns):
 		num = start_num + offset
-		user_txt = t.get('userText') or '*(kein Text)*'
-		files = t.get('files') or []
+		user_txt = t_item.get('userText') or tr('chat.no_text', LANG)
+		files = t_item.get('files') or []
 		if files:
 			file_links = ', '.join(
 				f'[`{sanitize_filename(f)}`](./attachments/{sanitize_filename(f).replace(" ", "%20")})' for f in files
 			)
-			user_txt += f'\n\n> 📎 **Anhänge:** {file_links}'
-		model_md = inject_inline_canvas_links(t.get('modelMd') or '*(keine Antwort)*', title_map)
+			user_txt += '\n\n' + tr('chat.attachments_line', LANG, files=file_links)
+		model_md = inject_inline_canvas_links(t_item.get('modelMd') or tr('chat.no_response', LANG), title_map)
 		if offset in img_links:
 			model_md += '\n\n' + '\n'.join(img_links[offset])
 		out.extend(
@@ -792,7 +797,9 @@ def backward_delta_sync_chat(item: dict, existing_meta: dict) -> dict:
 	now_iso = datetime.now(UTC).astimezone().isoformat(timespec='seconds')
 	new_topics = ' | '.join((t.get('userText') or '')[:120].replace('\n', ' ') for t in delta_turns)
 	scope_drift = (
-		f'+{len(delta_turns)} Turn(s) seit letztem Sync: {new_topics[:260]}' if delta_turns else existing_meta.get('scope_drift')
+		tr('chat.scope_drift_delta', LANG, count=len(delta_turns), topics=new_topics[:260])
+		if delta_turns
+		else existing_meta.get('scope_drift')
 	)
 
 	existing_meta.update(
@@ -843,7 +850,7 @@ def full_export_chat(item: dict, existing_meta: dict | None) -> dict:
 		f'# {item["title"]} (`{cid}`)',
 		'',
 		f'- **Chat-ID:** `{cid}`',
-		f'- **Pinned:** {"Ja 📌" if item["pinned"] else "Nein"}',
+		f'- **Pinned:** {tr("chat.pinned_yes", LANG) if item["pinned"] else tr("chat.pinned_no", LANG)}',
 		f'- **URL:** {clean_url}',
 		f'- **Turns:** {len(turns)}',
 		'',
@@ -1184,7 +1191,7 @@ def run_sync() -> None:
 				'chats': new_state_chats,
 			},
 		)
-		rebuild_stats = rebuild_sessions(BASE, preserve_marked=not apply_deletes)
+		rebuild_stats = rebuild_sessions(BASE, preserve_marked=not apply_deletes, lang=LANG)
 		report['sessions_rebuilt'] = rebuild_stats
 
 	print('SYNC_REPORT:', json.dumps(report, ensure_ascii=False, indent=2))

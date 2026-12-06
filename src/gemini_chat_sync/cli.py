@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gemini_chat_sync import __version__
+from gemini_chat_sync.i18n import DEFAULT_LANG, available_languages, normalize_lang, resolve_lang
 from gemini_chat_sync.sessions import parse_marked_deletions, rebuild_sessions
 
 PROXY_VARS = ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY')
@@ -231,7 +232,7 @@ def _missing_browser_hint() -> str:
 	)
 
 
-def run_doctor(out_dir: Path, cdp_url: str | None, daemon: str | None) -> int:
+def run_doctor(out_dir: Path, cdp_url: str | None, daemon: str | None, lang: str = DEFAULT_LANG) -> int:
 	ok = True
 	bu_bin = find_browser_use_binary()
 	print(f'[{"OK" if bu_bin else "FAIL"}] browser-use binary: {bu_bin or "not found in PATH or tool venv"}')
@@ -258,6 +259,7 @@ def run_doctor(out_dir: Path, cdp_url: str | None, daemon: str | None) -> int:
 	if target.mode == 'cdp_auto' and not daemon and target.daemon:
 		daemon_label = f'{target.daemon} (auto)'
 	print(f'[INFO] Daemon name (BU_NAME): {daemon_label}')
+	print(f'[INFO] Output language (GEMINI_SYNC_LANG): {lang} (available: {", ".join(available_languages())})')
 	print(f'[{"OK" if out_dir.exists() else "WARN"}] Output directory: {out_dir}')
 
 	marked = parse_marked_deletions(out_dir / 'sessions.md')
@@ -301,13 +303,22 @@ def _build_sync_parser() -> argparse.ArgumentParser:
 	parser.add_argument('--no-attachments', action='store_true', help='Skip exporting attachments and images')
 	parser.add_argument('--dry-run', action='store_true', help='Inspect changes and marked deletions without writing or deleting')
 	parser.add_argument(
-		'--apply-deletes', action='store_true', help='Execute deletions for chats marked `Löschen: [x]` in sessions.md'
+		'--apply-deletes',
+		action='store_true',
+		help='Execute deletions for chats marked `Delete: [x]` / `Löschen: [x]` in sessions.md',
 	)
 	parser.add_argument(
 		'--purge-local', action='store_true', help='With --apply-deletes: also remove local chat folder instead of archiving'
 	)
 	parser.add_argument('--rebuild-only', action='store_true', help='Only rebuild sessions.md from local metadata (no browser)')
 	parser.add_argument('--doctor', action='store_true', help='Run preflight checks (browser-use, CDP endpoint, out-dir)')
+	parser.add_argument(
+		'--lang',
+		type=normalize_lang,
+		choices=available_languages(),
+		default=None,
+		help=f'Output language for sessions.md & chat.md (default: $GEMINI_SYNC_LANG or {DEFAULT_LANG}; available: {", ".join(available_languages())})',
+	)
 	parser.add_argument(
 		'--cdp-url', default=os.environ.get('BU_CDP_URL'), help='Remote CDP URL (auto-detects 127.0.0.1:9222/9223 if omitted)'
 	)
@@ -327,12 +338,13 @@ def main(argv: list[str] | None = None) -> int:
 	parser = _build_sync_parser()
 	args = parser.parse_args(args_list)
 	out_dir = args.out_dir.resolve()
+	lang = resolve_lang(args.lang)
 
 	if args.doctor:
-		return run_doctor(out_dir, args.cdp_url, args.daemon)
+		return run_doctor(out_dir, args.cdp_url, args.daemon, lang=lang)
 
 	if args.rebuild_only:
-		stats = rebuild_sessions(out_dir)
+		stats = rebuild_sessions(out_dir, lang=lang)
 		print(json.dumps({'rebuilt': stats}, ensure_ascii=False, indent=2))
 		return 0
 
@@ -376,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
 				'apply_deletes': args.apply_deletes,
 				'purge_local': args.purge_local,
 				'marked_deletes': marked_deletes,
+				'lang': lang,
 				'pkg_src_dir': str(pkg_src_dir),
 			}
 

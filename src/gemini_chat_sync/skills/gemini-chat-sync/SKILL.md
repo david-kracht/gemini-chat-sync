@@ -22,6 +22,7 @@ gemini-chat-sync --out-dir <BACKUP_DIR> --doctor
 - If `gemini-chat-sync` is not installed yet: `uv tool install gemini-chat-sync` (or run via `uvx gemini-chat-sync ...`).
 - Running Chrome CDP endpoints on `127.0.0.1:9222` or `127.0.0.1:9223` (including dedicated Chrome profiles or WSL2 host Chrome) are **auto-detected** automatically.
 - For local desktop Chrome with `chrome://inspect/#remote-debugging`, omit `--cdp-url` and `--daemon`.
+- Output language defaults to English (`--lang en`); pass `--lang de` (or export `GEMINI_SYNC_LANG=de`) for German `sessions.md` / `chat.md` labels.
 - For custom CDP ports/hosts or an explicit daemon name, pass `--cdp-url http://127.0.0.1:<port> --daemon <name>` (or export `BU_CDP_URL` / `BU_NAME`). Proxy environment variables are stripped automatically. See [WSL2 CDP Setup](./references/wsl2-cdp-setup.md) if running inside WSL2 with Windows Chrome.
 
 ## Fine-Grained Sync Modes
@@ -53,7 +54,7 @@ Choose the lightest mode that satisfies the user's request:
    gemini-chat-sync --out-dir <BACKUP_DIR> --rebuild-only
    ```
 
-## Bidirectional Deletion (`Löschen: [x]` / `Delete: [x]`)
+## Bidirectional Deletion (`Delete: [x]` / `Löschen: [x]`)
 
 **CRITICAL SAFETY RULE:** Never pass `--apply-deletes` without explicit user confirmation!
 

@@ -7,11 +7,14 @@ import os
 import re
 from pathlib import Path
 
-DELETE_LINE_RE = re.compile(
-	r'(?:L(?:ö|oe)schen|Delete)\s*:\s*\[x\]',
-	re.IGNORECASE,
-)
+from gemini_chat_sync.i18n import DEFAULT_LANG, all_delete_labels, normalize_lang, t
+
 CID_IN_LINE_RE = re.compile(r'\./chats/([a-zA-Z0-9_-]+)/chat\.md|`([a-f0-9]{12,32})`')
+
+
+def _delete_line_re() -> re.Pattern[str]:
+	escaped = '|'.join(re.escape(label) for label in all_delete_labels())
+	return re.compile(rf'(?:{escaped})\s*:\s*\[x\]', re.IGNORECASE)
 
 
 def atomic_write_text(path: Path, content: str) -> None:
@@ -26,13 +29,14 @@ def atomic_write_json(path: Path, data: dict) -> None:
 
 
 def parse_marked_deletions(sessions_md_path: Path) -> list[str]:
-	"""Return unique chat IDs marked with `Löschen: [x]` or `Delete: [x]` in sessions.md."""
+	"""Return unique chat IDs marked with `<DeleteLabel>: [x]` in sessions.md across all locales."""
 	if not sessions_md_path.exists():
 		return []
+	delete_re = _delete_line_re()
 	marked: list[str] = []
 	seen: set[str] = set()
 	for line in sessions_md_path.read_text(encoding='utf-8').splitlines():
-		if not DELETE_LINE_RE.search(line):
+		if not delete_re.search(line):
 			continue
 		m = CID_IN_LINE_RE.search(line)
 		if not m:
@@ -55,19 +59,19 @@ def _extract_existing_branches_block(sessions_md_path: Path) -> str | None:
 		return None
 	text = sessions_md_path.read_text(encoding='utf-8')
 	m = re.search(
-		r'(## 🌿 Erkannte Chat-Branches.*?)(?=\n---\n\n## 📌|\n---\n\n## 💬|\Z)',
+		r'(## 🌿 [^\n]+.*?)(?=\n---\n\n## 📌|\n---\n\n## 💬|\Z)',
 		text,
 		re.DOTALL,
 	)
 	return m.group(1).strip() if m else None
 
 
-def _format_entry(idx: int, m: dict, marked_set: set[str]) -> list[str]:
+def _format_entry(idx: int, m: dict, marked_set: set[str], lang: str = DEFAULT_LANG) -> list[str]:
 	cid = m['cid']
-	title = (m.get('title') or '(Ohne Titel)').replace('[', '\\[').replace(']', '\\]')
+	title = (m.get('title') or t('sessions.untitled', lang)).replace('[', '\\[').replace(']', '\\]')
 	pin_badge = ' 📌' if m.get('pinned') else ''
 	turns = m.get('turns_count')
-	turns_label = str(turns) if isinstance(turns, int) else '*(nur Übersicht)*'
+	turns_label = str(turns) if isinstance(turns, int) else t('sessions.turns_overview_only', lang)
 	url = m.get('url') or f'https://gemini.google.com/app/{cid}'
 
 	c_files = m.get('canvas_files') or []
@@ -81,29 +85,31 @@ def _format_entry(idx: int, m: dict, marked_set: set[str]) -> list[str]:
 	for af in a_files:
 		all_files.append(f'[`{Path(af).name}`](./chats/{cid}/{af.replace(" ", "%20")})')
 
-	files_part = (' · Dateien in diesem Chat: ' + ', '.join(all_files)) if all_files else ''
+	files_part = (t('sessions.files_prefix', lang) + ', '.join(all_files)) if all_files else ''
 	del_box = '[x]' if cid in marked_set else '[ ]'
+	delete_label = t('sessions.delete_label', lang)
 
 	chat_md_rel = f'./chats/{cid}/chat.md'
 	summary = (m.get('summary') or '').strip()
 	if not summary:
 		if turns is None:
-			summary = 'Nur im Overview-Modus erfasst (noch nicht vollständig exportiert).'
+			summary = t('sessions.summary_overview_only', lang)
 		else:
-			summary = 'Keine Zusammenfassung vorhanden.'
+			summary = t('sessions.summary_missing', lang)
 	drift = m.get('scope_drift')
 
 	out = [
-		f'- **#{idx}**{pin_badge} **[{title}]({chat_md_rel})** (`{cid}` · [Gemini]({url})) — Turns: {turns_label} · {canvas_box}{files_part} — Löschen: {del_box}'
+		f'- **#{idx}**{pin_badge} **[{title}]({chat_md_rel})** (`{cid}` · [Gemini]({url})) — Turns: {turns_label} · {canvas_box}{files_part} — {delete_label}: {del_box}'
 	]
 	out.append(f'  > {summary}')
 	if drift:
-		out.append(f'  > **Scope-Drift:** {drift}')
+		out.append(f'  > **{t("sessions.scope_drift_label", lang)}:** {drift}')
 	return out
 
 
-def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
+def rebuild_sessions(base_dir: Path, preserve_marked: bool = True, lang: str = DEFAULT_LANG) -> dict:
 	base_dir = Path(base_dir).resolve()
+	lang = normalize_lang(lang)
 	chats_dir = base_dir / 'chats'
 	state_path = base_dir / 'sync_state.json'
 	sessions_path = base_dir / 'sessions.md'
@@ -132,18 +138,28 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 	unpinned_count = len(live_metas) - pinned_count
 
 	sync_doc_link = '[`SYNC.md`](./SYNC.md)' if (base_dir / 'SYNC.md').exists() else '`SYNC.md`'
+	last_sync = state.get('last_sync', t('sessions.last_sync_unknown', lang))
+	delete_label = t('sessions.delete_label', lang)
+
 	lines = [
-		'# Gemini Browser Sessions — Inkrementeller Sync & Review',
+		t('sessions.title', lang),
 		'',
-		f'> **Agent-Protokoll:** Verbindliche Sync-, Delta- und Format-Regeln stehen in {sync_doc_link}.',
+		t('sessions.protocol_notice', lang, sync_doc_link=sync_doc_link),
 		'',
-		f'- **Letzter Sync:** `{state.get("last_sync", "unbekannt")}`',
-		f'- **Live-Chats:** {len(live_metas)} (**{pinned_count}** 📌 Angepinnt · **{unpinned_count}** Weitere) | **Im Web gelöscht (lokal archiviert):** {len(deleted_metas)}',
-		'- **Speicher-Layout:** Stabile Ordner nach Chat-ID (`chats/<cid>/chat.md`, `meta.json`, `canvas/`, `attachments/`)',
+		t('sessions.last_sync_line', lang, last_sync=last_sync),
+		t(
+			'sessions.counts_line',
+			lang,
+			live=len(live_metas),
+			pinned=pinned_count,
+			unpinned=unpinned_count,
+			archived=len(deleted_metas),
+		),
+		t('sessions.storage_layout_line', lang),
 		'',
-		'## So markierst du Chats zum Löschen',
-		'1. Setze am **Zeilenende** des gewünschten Chats `Löschen: [ ]` auf `Löschen: [x]`.',
-		'2. Führe danach `gemini-chat-sync --dry-run` zur Vorschau und `gemini-chat-sync --apply-deletes` zum Ausführen aus (oder weise den Agenten entsprechend an).',
+		t('sessions.delete_heading', lang),
+		t('sessions.delete_step1', lang, delete_label=delete_label),
+		t('sessions.delete_step2', lang),
 		'',
 		'---',
 		'',
@@ -153,7 +169,7 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 		lines.extend([branches_block, '', '---', ''])
 
 	if pinned_count > 0:
-		lines.extend([f'## 📌 Angepinnte Chats (`#1`–`#{pinned_count}`)', ''])
+		lines.extend([t('sessions.pinned_heading', lang, count=pinned_count), ''])
 
 	switched = False
 	for i, m in enumerate(live_metas, 1):
@@ -161,8 +177,8 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 			switched = True
 			if pinned_count > 0:
 				lines.extend(['', '---', ''])
-			lines.extend([f'## 💬 Weitere Chats (`#{i}`–`#{len(live_metas)}`)', ''])
-		lines.extend(_format_entry(i, m, marked_set))
+			lines.extend([t('sessions.other_heading', lang, start=i, end=len(live_metas)), ''])
+		lines.extend(_format_entry(i, m, marked_set, lang=lang))
 
 	if deleted_metas:
 		lines.extend(
@@ -170,13 +186,13 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 				'',
 				'---',
 				'',
-				f'## 🗄️ Im Web gelöscht, lokal archiviert ({len(deleted_metas)})',
+				t('sessions.archived_heading', lang, count=len(deleted_metas)),
 				'',
 			]
 		)
 		for m in deleted_metas:
 			cid = m['cid']
-			title = (m.get('title') or '(Ohne Titel)').replace('[', '\\[').replace(']', '\\]')
+			title = (m.get('title') or t('sessions.untitled', lang)).replace('[', '\\[').replace(']', '\\]')
 			lines.append(f'- **[DEL] [{title}](./chats/{cid}/chat.md)** (`{cid}`) — Turns: {m.get("turns_count", 0)}')
 			if m.get('summary'):
 				lines.append(f'  > {m["summary"]}')
@@ -187,4 +203,5 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 		'pinned': pinned_count,
 		'archived': len(deleted_metas),
 		'marked_for_delete': sorted(marked_set),
+		'lang': lang,
 	}

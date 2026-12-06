@@ -5,6 +5,20 @@ All notable changes to **gemini-chat-sync** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-06
+
+### Added
+
+- **Internationalization (i18n) with `--lang` & `GEMINI_SYNC_LANG`:**
+  - Switched default generated output language for `sessions.md` and `chat.md` metadata/labels to **English (`en`)**, with **German (`de`)** available via `--lang de` or `GEMINI_SYNC_LANG=de` (with automatic BCP-47 / POSIX normalization such as `de_DE.UTF-8` → `de`).
+  - Introduced zero-dependency JSON message catalogs under `src/gemini_chat_sync/locales/` (`en.json`, `de.json`) loaded via `importlib.resources` with automatic runtime locale discovery and per-key English fallback.
+  - Cross-locale deletion marker parsing (`parse_marked_deletions`) automatically recognizes delete labels across all bundled locales (`Delete: [x]`, `Löschen: [x]`, `Loeschen: [x]`, and any future locale), preserving delete selections and custom `## 🌿` branch blocks when switching languages.
+  - Added automated locale parity tests (`tests/test_i18n.py`) verifying exact key and `{placeholder}` parity across all catalogs, plus a concise i18n contributor guide in `README.md`.
+
+### Fixed
+
+- Cleaned up duplicated Quickstart/Reference blocks in `README.md`.
+
 ## [1.0.0] - 2026-12-06
 
 Initial stable release of **gemini-chat-sync** — a dual-use CLI and multi-framework Agent Skill for incremental backup, overview indexing, and bidirectional sync of Google Gemini Web (`gemini.google.com`) conversations over Chrome DevTools Protocol (CDP) via `browser-use`.
@@ -30,6 +44,7 @@ Initial stable release of **gemini-chat-sync** — a dual-use CLI and multi-fram
 - **Reliability & Cross-Platform CDP Ergonomics**
   - Works with local desktop Chrome (`chrome://inspect/#remote-debugging`), dedicated Chrome profiles (`--remote-debugging-port` + `--user-data-dir`), and remote/WSL2 CDP endpoints (`--cdp-url` / `BU_CDP_URL`, `--daemon` / `BU_NAME`).
   - Automatic loopback CDP discovery on ports `9222`/`9223` (with isolated port-scoped daemon naming) plus fail-fast local browser preflight checks (`--doctor` and sync runs) so missing local Chrome never triggers broken fallback browser launches.
-  - Automatic proxy environment variable stripping for local CDP connections, single-tab hard navigation (`CDP Page.navigate`) to prevent SPA cross-chat DOM bleed, atomic file writes, `.sync.lock` concurrency guard, and 1× retry with `SYNC_REPORT` JSON output.
+  - Automatic proxy environment variable stripping for local CDP connections, single-tab hard navigation (`CDP Page.navigate`) to prevent SPA cross-chat DOM bleed, atomic file writes, cross-platform `.sync.lock` concurrency guard, and 1× retry with `SYNC_REPORT` JSON output.
 
+[1.1.0]: https://github.com/david-kracht/gemini-chat-sync/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/david-kracht/gemini-chat-sync/releases/tag/v1.0.0

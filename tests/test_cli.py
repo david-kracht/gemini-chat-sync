@@ -24,12 +24,28 @@ def test_clean_env_strips_proxies_and_sets_cdp(monkeypatch) -> None:
 	assert os.environ['http_proxy'] == 'http://127.0.0.1:9999'
 
 
-def test_cli_rebuild_only(tmp_path: Path, capsys) -> None:
+def test_cli_rebuild_only(tmp_path: Path, monkeypatch, capsys) -> None:
+	monkeypatch.delenv('GEMINI_SYNC_LANG', raising=False)
 	rc = main(['--out-dir', str(tmp_path), '--rebuild-only'])
 	assert rc == 0
 	out = json.loads(capsys.readouterr().out)
 	assert out['rebuilt']['live'] == 0
-	assert (tmp_path / 'sessions.md').exists()
+	assert out['rebuilt']['lang'] == 'en'
+	assert 'Incremental Sync & Review' in (tmp_path / 'sessions.md').read_text(encoding='utf-8')
+
+	rc_de = main(['--out-dir', str(tmp_path), '--rebuild-only', '--lang', 'de-DE'])
+	assert rc_de == 0
+	out_de = json.loads(capsys.readouterr().out)
+	assert out_de['rebuilt']['lang'] == 'de'
+	assert 'Inkrementeller Sync & Review' in (tmp_path / 'sessions.md').read_text(encoding='utf-8')
+
+
+def test_cli_respects_gemini_sync_lang_env(tmp_path: Path, monkeypatch, capsys) -> None:
+	monkeypatch.setenv('GEMINI_SYNC_LANG', 'de_DE.UTF-8')
+	rc = main(['--out-dir', str(tmp_path), '--rebuild-only'])
+	assert rc == 0
+	out = json.loads(capsys.readouterr().out)
+	assert out['rebuilt']['lang'] == 'de'
 
 
 def test_resolve_browser_target_auto_detects_cdp(monkeypatch) -> None:

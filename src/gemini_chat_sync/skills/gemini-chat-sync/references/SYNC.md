@@ -47,4 +47,4 @@ This specification describes the storage layout, backward-delta sync algorithm, 
 - Ordered identically to the Gemini sidebar: pinned chats first, then unpinned chats, followed by locally archived (`deleted_in_web: true`) chats.
 - Exactly one Canvas indicator per entry: `[x] Canvas (N)` or `[ ] Canvas`.
 - All exported files (`canvas/` + `attachments/`) are linked inline without truncation.
-- Each live entry ends with `Löschen: [ ]`. Setting `[x]` flags the chat for `--dry-run` preview and explicit `--apply-deletes` execution.
+- Each live entry ends with `Delete: [ ]` (default `--lang en`) or `Löschen: [ ]` (`--lang de`). Setting `[x]` flags the chat for `--dry-run` preview and explicit `--apply-deletes` execution across all supported locales.

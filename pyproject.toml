@@ -1,6 +1,6 @@
 [project]
 name = "gemini-chat-sync"
-version = "1.0.0"
+version = "1.1.0"
 description = "Incremental backup, overview indexing, and bidirectional sync for Google Gemini Web chats (CLI + Agent Skill)"
 authors = [{ name = "David Kracht", email = "david.kracht@mail.de" }]
 license = "MIT"
@@ -47,6 +47,7 @@ packages = ["src/gemini_chat_sync"]
 [tool.hatch.build.targets.sdist]
 include = [
 	"src/gemini_chat_sync/**/*.py",
+	"src/gemini_chat_sync/locales/*.json",
 	"src/gemini_chat_sync/skills/**/*.md",
 	"tests/**/*.py",
 	"README.md",
