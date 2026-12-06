@@ -73,6 +73,9 @@ uv tool install gemini-chat-sync
 # Install the Agent Skill into all detected agent frameworks
 # (~/.agents, Antigravity, Claude Code, Codex, Copilot, Cursor, Gemini CLI, OpenCode, OpenClaw)
 gemini-chat-sync skill install
+
+# Or install the skill via skills.sh (requires Node >= 22; install the CLI with `uv tool install gemini-chat-sync`)
+npx skills add david-kracht/gemini-chat-sync
 ```
 
 Need a specific agent framework or project-local skill directory?
@@ -138,7 +141,7 @@ Then:
 > export GEMINI_SYNC_DIR="$HOME/gemini-backup"
 > export GEMINI_SYNC_LANG="en"   # or "de"
 > ```
-> Running inside **WSL2 with Windows Chrome**? Start Windows Chrome on port `9222` or `9223` and it is auto-detected immediately — see [WSL2 CDP Setup](https://github.com/david-kracht/gemini-chat-sync/blob/main/src/gemini_chat_sync/skills/gemini-chat-sync/references/wsl2-cdp-setup.md).
+> Running inside **WSL2 with Windows Chrome**? Start Windows Chrome on port `9222` or `9223` and it is auto-detected immediately — see [WSL2 CDP Setup](https://github.com/david-kracht/gemini-chat-sync/blob/main/skills/gemini-chat-sync/references/wsl2-cdp-setup.md).
 
 ### 3. Use via Agent Skill or CLI
 

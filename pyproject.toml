@@ -70,11 +70,14 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/gemini_chat_sync"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"skills/gemini-chat-sync" = "gemini_chat_sync/skills/gemini-chat-sync"
+
 [tool.hatch.build.targets.sdist]
 include = [
 	"src/gemini_chat_sync/**/*.py",
 	"src/gemini_chat_sync/locales/*.json",
-	"src/gemini_chat_sync/skills/**/*.md",
+	"skills/gemini-chat-sync/**/*.md",
 	"tests/**/*.py",
 	"README.md",
 	"CHANGELOG.md",
