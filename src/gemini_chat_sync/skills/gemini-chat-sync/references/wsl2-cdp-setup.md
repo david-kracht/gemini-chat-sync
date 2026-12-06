@@ -15,10 +15,10 @@ When running `gemini-chat-sync` inside WSL2 while Chrome runs on Windows:
 2. **Connect from WSL2:**
    WSL2 mirrored networking exposes `127.0.0.1:9223` directly. Pass `--cdp-url` and `--daemon` (or set `BU_CDP_URL` and `BU_NAME`):
    ```bash
-   python3 scripts/sync_cli.py \
+   gemini-chat-sync \
      --out-dir /path/to/backup \
      --cdp-url http://127.0.0.1:9223 \
      --daemon win-dev \
      --doctor
    ```
-   `sync_cli.py` automatically strips `http_proxy` / `https_proxy` / `all_proxy` environment variables so local CDP traffic is never routed through a corporate or IDE proxy.
+   `gemini-chat-sync` automatically strips `http_proxy` / `https_proxy` / `all_proxy` environment variables so local CDP traffic is never routed through a corporate or IDE proxy.

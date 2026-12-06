@@ -37,7 +37,7 @@ This specification describes the storage layout, backward-delta sync algorithm, 
 3. **Hard Single-Tab Navigation:** Opens each target chat via CDP `Page.navigate` in a single tab (zero tab open/close churn, zero Angular SPA cross-chat DOM bleed).
 4. **Fast Bottom-Peek (`--mode sync`):** Compares `(last_turn_hash, last_canvas_fp)` against `meta.json`. Unchanged chats are skipped with zero scrolling and zero artifact re-exports.
 5. **Backward Anchor Search:** When changed, searches backward from the newest turn using Angular upward-scroll nudges (`scrollTop = 200 -> 0` + `scroll` event) until a known turn hash matches. Appends only new turns, updates the `- **Turns:** N` header, and exports only new/updated Canvas artifacts and attachments.
-6. **Clean HTML Canvas Export:** Prefers Gemini's native `Exportieren / Export` → `Code herunterladen / Download code` (via `URL.createObjectURL` hook) for unmodified pre-execution HTML, falling back to the `scf.usercontent.goog` iframe DOM with `[data-bard-client-injected="true"]` stripped.
+6. **Clean HTML Canvas Export:** Prefers Gemini's native `Exportieren / Export` → `Code herunterladen / Download code` (via `URL.createObjectURL` hook scoped to `web-preview` / `inline-preview`) for unmodified pre-execution HTML, falling back to the newly spawned `scf.usercontent.goog` iframe DOM with `[data-bard-client-injected="true"]` stripped.
 7. **Atomic Writes & Error Tracking:** All writes use `.tmp` + `os.replace()`. Failed chats retry once and are recorded in `report["failed"]` rather than silently marked unchanged.
 
 ---

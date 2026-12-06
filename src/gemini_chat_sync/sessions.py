@@ -1,14 +1,7 @@
-#!/usr/bin/env python3
-"""Rebuild sessions.md from sync_state.json + chats/*/meta.json and parse deletion checkboxes.
-
-Dual-use module:
-- Imported by sync_gemini.py / sync_cli.py
-- Run standalone: python3 rebuild_sessions.py --out-dir <path>
-"""
+"""Rebuild sessions.md from sync_state.json + chats/*/meta.json and parse deletion checkboxes."""
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import re
@@ -26,6 +19,10 @@ def atomic_write_text(path: Path, content: str) -> None:
 	tmp = path.with_name(f'.{path.name}.{os.getpid()}.tmp')
 	tmp.write_text(content, encoding='utf-8')
 	os.replace(tmp, path)
+
+
+def atomic_write_json(path: Path, data: dict) -> None:
+	atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + '\n')
 
 
 def parse_marked_deletions(sessions_md_path: Path) -> list[str]:
@@ -146,7 +143,7 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 		'',
 		'## So markierst du Chats zum Löschen',
 		'1. Setze am **Zeilenende** des gewünschten Chats `Löschen: [ ]` auf `Löschen: [x]`.',
-		'2. Führe danach `./sync.sh --dry-run` zur Vorschau und `./sync.sh --apply-deletes` zum Ausführen aus (oder weise den Agenten entsprechend an).',
+		'2. Führe danach `gemini-chat-sync --dry-run` zur Vorschau und `gemini-chat-sync --apply-deletes` zum Ausführen aus (oder weise den Agenten entsprechend an).',
 		'',
 		'---',
 		'',
@@ -189,22 +186,3 @@ def rebuild_sessions(base_dir: Path, preserve_marked: bool = True) -> dict:
 		'archived': len(deleted_metas),
 		'marked_for_delete': sorted(marked_set),
 	}
-
-
-def main() -> None:
-	parser = argparse.ArgumentParser(description='Rebuild sessions.md from local Gemini chat metadata.')
-	parser.add_argument('--out-dir', type=Path, default=Path(__file__).resolve().parent, help='Backup root directory')
-	parser.add_argument('--list-deletes', action='store_true', help='Only print CIDs marked with Löschen: [x]')
-	args = parser.parse_args()
-
-	if args.list_deletes:
-		marked = parse_marked_deletions(args.out_dir / 'sessions.md')
-		print(json.dumps({'marked_for_delete': marked}, ensure_ascii=False))
-		return
-
-	stats = rebuild_sessions(args.out_dir)
-	print(f"REBUILT: live={stats['live']} (pinned={stats['pinned']}), archived={stats['archived']}, marked_for_delete={len(stats['marked_for_delete'])}")
-
-
-if __name__ == '__main__':
-	main()

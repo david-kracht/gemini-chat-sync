@@ -1,14 +1,4 @@
-#!/usr/bin/env python3
-"""Dual-Use CLI wrapper for Gemini Web Chat Sync (Features 1-4, 7, 8).
-
-Features:
-- Automatic proxy env stripping for local CDP endpoints
-- Preflight check (--doctor): browser-use binary, CDP reachability, lockfile, out-dir status
-- Exclusive lockfile (.sync.lock) to prevent overlapping sync runs
-- Fine-grained modes: overview | sync | full, --cid filtering, --no-canvas, --no-attachments
-- Safe bidirectional deletion from sessions.md (--dry-run default, --apply-deletes to confirm)
-- Standalone --rebuild-only to regenerate sessions.md without opening Chrome
-"""
+"""Dual-use CLI for gemini-chat-sync (sync/export + multi-agent skill installer)."""
 
 from __future__ import annotations
 
@@ -22,7 +12,18 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from gemini_chat_sync import __version__
+from gemini_chat_sync.sessions import parse_marked_deletions, rebuild_sessions
+
 PROXY_VARS = ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY')
+
+
+def find_browser_use_binary() -> str | None:
+	"""Prefer browser-use installed alongside this Python/uv tool, then fall back to PATH."""
+	sibling = Path(sys.executable).resolve().parent / ('browser-use.exe' if os.name == 'nt' else 'browser-use')
+	if sibling.is_file() and os.access(sibling, os.X_OK):
+		return str(sibling)
+	return shutil.which('browser-use')
 
 
 def clean_env(cdp_url: str | None, daemon: str | None) -> dict[str, str]:
@@ -47,8 +48,8 @@ def check_cdp_reachable(cdp_url: str) -> tuple[bool, str]:
 
 def run_doctor(out_dir: Path, cdp_url: str | None, daemon: str | None) -> int:
 	ok = True
-	bu_bin = shutil.which('browser-use')
-	print(f"[{'OK' if bu_bin else 'FAIL'}] browser-use binary: {bu_bin or 'not found in PATH'}")
+	bu_bin = find_browser_use_binary()
+	print(f"[{'OK' if bu_bin else 'FAIL'}] browser-use binary: {bu_bin or 'not found in PATH or tool venv'}")
 	if not bu_bin:
 		ok = False
 
@@ -62,9 +63,6 @@ def run_doctor(out_dir: Path, cdp_url: str | None, daemon: str | None) -> int:
 
 	print(f"[INFO] Daemon name (BU_NAME): {daemon or '(default)'}")
 	print(f"[{'OK' if out_dir.exists() else 'WARN'}] Output directory: {out_dir}")
-
-	sys.path.insert(0, str(Path(__file__).resolve().parent))
-	from rebuild_sessions import parse_marked_deletions
 
 	marked = parse_marked_deletions(out_dir / 'sessions.md')
 	print(f'[INFO] Marked for deletion in sessions.md: {len(marked)} {marked if marked else ""}'.strip())
@@ -83,16 +81,27 @@ def parse_cids(raw_cids: list[str] | None) -> list[str]:
 	return out
 
 
-def main() -> int:
-	default_out = Path(os.environ.get('GEMINI_SYNC_DIR') or Path(__file__).resolve().parent)
+def _build_sync_parser() -> argparse.ArgumentParser:
+	default_out = Path(os.environ.get('GEMINI_SYNC_DIR') or Path.cwd())
 	parser = argparse.ArgumentParser(
-		prog='sync_cli.py',
-		description='Incremental backup & sync CLI for Google Gemini Web chats.',
+		prog='gemini-chat-sync',
+		description='Incremental backup, overview indexing, and bidirectional sync for Google Gemini Web chats. Run `gemini-chat-sync skill install` to install the Agent Skill.',
 	)
-	parser.add_argument('--out-dir', type=Path, default=default_out, help='Backup root directory (default: $GEMINI_SYNC_DIR or script dir)')
-	parser.add_argument('--mode', choices=['overview', 'sync', 'full'], default='sync', help='overview=sidebar index only, sync=backward-delta (default), full=full re-export')
+	parser.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
+	parser.add_argument(
+		'--out-dir',
+		type=Path,
+		default=default_out,
+		help='Backup root directory (default: $GEMINI_SYNC_DIR or current working directory)',
+	)
+	parser.add_argument(
+		'--mode',
+		choices=['overview', 'sync', 'full'],
+		default='sync',
+		help='overview=sidebar index only, sync=backward-delta (default), full=full re-export',
+	)
 	parser.add_argument('--cid', action='append', help='Target specific chat ID(s); repeatable or comma-separated')
-	parser.add_argument('--no-canvas', action='store_true', help='Skip exporting Canvas documents/HTML demos')
+	parser.add_argument('--no-canvas', action='store_true', help='Skip exporting Canvas documents and HTML demos')
 	parser.add_argument('--no-attachments', action='store_true', help='Skip exporting attachments and images')
 	parser.add_argument('--dry-run', action='store_true', help='Inspect changes and marked deletions without writing or deleting')
 	parser.add_argument('--apply-deletes', action='store_true', help='Execute deletions for chats marked `Löschen: [x]` in sessions.md')
@@ -101,24 +110,33 @@ def main() -> int:
 	parser.add_argument('--doctor', action='store_true', help='Run preflight checks (browser-use, CDP endpoint, out-dir)')
 	parser.add_argument('--cdp-url', default=os.environ.get('BU_CDP_URL'), help='Remote CDP URL (e.g. http://127.0.0.1:9223 for WSL2)')
 	parser.add_argument('--daemon', default=os.environ.get('BU_NAME'), help='browser-use daemon name (e.g. win-dev)')
-	args = parser.parse_args()
+	return parser
 
+
+def main(argv: list[str] | None = None) -> int:
+	args_list = list(sys.argv[1:] if argv is None else argv)
+
+	# Delegate `gemini-chat-sync skill ...` just like `browser-use skill ...`
+	if args_list and args_list[0] == 'skill':
+		from gemini_chat_sync.skills.install import handle
+
+		return handle(args_list[1:])
+
+	parser = _build_sync_parser()
+	args = parser.parse_args(args_list)
 	out_dir = args.out_dir.resolve()
-	scripts_dir = Path(__file__).resolve().parent
 
 	if args.doctor:
 		return run_doctor(out_dir, args.cdp_url, args.daemon)
-
-	sys.path.insert(0, str(scripts_dir))
-	from rebuild_sessions import parse_marked_deletions, rebuild_sessions
 
 	if args.rebuild_only:
 		stats = rebuild_sessions(out_dir)
 		print(json.dumps({'rebuilt': stats}, ensure_ascii=False, indent=2))
 		return 0
 
-	if not shutil.which('browser-use'):
-		print('ERROR: `browser-use` not found in PATH. Install via `uv tool install browser-use`.', file=sys.stderr)
+	bu_bin = find_browser_use_binary()
+	if not bu_bin:
+		print('ERROR: `browser-use` not found. Install via `uv tool install gemini-chat-sync` or `uv tool install browser-use`.', file=sys.stderr)
 		return 1
 
 	if args.cdp_url:
@@ -137,6 +155,7 @@ def main() -> int:
 			return 1
 
 		marked_deletes = parse_marked_deletions(out_dir / 'sessions.md')
+		pkg_src_dir = Path(__file__).resolve().parent.parent
 		cfg = {
 			'out_dir': str(out_dir),
 			'mode': args.mode,
@@ -147,15 +166,15 @@ def main() -> int:
 			'apply_deletes': args.apply_deletes,
 			'purge_local': args.purge_local,
 			'marked_deletes': marked_deletes,
-			'scripts_dir': str(scripts_dir),
+			'pkg_src_dir': str(pkg_src_dir),
 		}
 
 		env = clean_env(args.cdp_url, args.daemon)
 		env['GEMINI_SYNC_CONFIG_JSON'] = json.dumps(cfg, ensure_ascii=False)
 
-		sync_script = scripts_dir / 'sync_gemini.py'
-		with sync_script.open('rb') as script_fh:
-			proc = subprocess.run(['browser-use'], stdin=script_fh, env=env)
+		engine_path = Path(__file__).resolve().parent / 'engine.py'
+		with engine_path.open('rb') as script_fh:
+			proc = subprocess.run([bu_bin], stdin=script_fh, env=env)
 		return proc.returncode
 
 

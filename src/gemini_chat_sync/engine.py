@@ -1,3 +1,4 @@
+# ruff: noqa: F821, E402
 """Inkrementeller Backward-Delta-Sync fuer Google Gemini Web-Chats.
 
 Unterstuetzt:
@@ -21,7 +22,7 @@ import re
 import shutil
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 # --- Config (Dual-Use: voll parametrisierbar ueber GEMINI_SYNC_CONFIG_JSON) ---
@@ -35,7 +36,7 @@ _DEFAULT_CFG = {
 	'apply_deletes': False,
 	'purge_local': False,
 	'marked_deletes': [],
-	'scripts_dir': str(Path.cwd()),
+	'pkg_src_dir': '',
 }
 CFG = dict(_DEFAULT_CFG)
 if os.environ.get('GEMINI_SYNC_CONFIG_JSON'):
@@ -44,17 +45,13 @@ if os.environ.get('GEMINI_SYNC_CONFIG_JSON'):
 BASE = Path(CFG['out_dir']).resolve()
 CHATS_DIR = BASE / 'chats'
 STATE_PATH = BASE / 'sync_state.json'
-SCRIPTS_DIR = Path(CFG.get('scripts_dir') or BASE).resolve()
-if str(SCRIPTS_DIR) not in sys.path:
-	sys.path.insert(0, str(SCRIPTS_DIR))
+_pkg_src = CFG.get('pkg_src_dir')
+if _pkg_src and _pkg_src not in sys.path:
+	sys.path.insert(0, _pkg_src)
 
-from rebuild_sessions import atomic_write_text, parse_marked_deletions, rebuild_sessions
+from gemini_chat_sync.sessions import atomic_write_json, atomic_write_text, parse_marked_deletions, rebuild_sessions
 
 CHATS_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def atomic_write_json(path: Path, data: dict) -> None:
-	atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + '\n')
 
 
 HTML_TO_MD_JS = r"""
@@ -764,7 +761,7 @@ def backward_delta_sync_chat(item: dict, existing_meta: dict) -> dict:
 	last_u = (turns[-1].get('userText') or '') if turns else ''
 	last_m = (turns[-1].get('modelMd') or '') if turns else ''
 	last_cfp = canvas_fingerprint((turns[-1].get('canvasMeta') or []) if turns else [])
-	now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds')
+	now_iso = datetime.now(UTC).astimezone().isoformat(timespec='seconds')
 	new_topics = ' | '.join((t.get('userText') or '')[:120].replace('\n', ' ') for t in delta_turns)
 	scope_drift = f'+{len(delta_turns)} Turn(s) seit letztem Sync: {new_topics[:260]}' if delta_turns else existing_meta.get('scope_drift')
 
@@ -827,7 +824,7 @@ def full_export_chat(item: dict, existing_meta: dict | None) -> dict:
 	last_m = (turns[-1].get('modelMd') or '') if turns else ''
 	last_cfp = canvas_fingerprint((turns[-1].get('canvasMeta') or []) if turns else [])
 	turn_hashes = [turn_hash(t.get('userText') or '', t.get('modelMd') or '') for t in turns]
-	now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds')
+	now_iso = datetime.now(UTC).astimezone().isoformat(timespec='seconds')
 
 	all_canvas = sorted(set((existing_meta or {}).get('canvas_files') or []) | set(exported_canvas))
 	all_attachments = sorted(set((existing_meta or {}).get('attachment_files') or []) | set(exported_attachments))
@@ -932,7 +929,7 @@ def run_sync() -> None:
 	live = load_sidebar()
 	assert len(live) > 0, 'Sidebar ist leer (falscher Tab oder nicht eingeloggt) — breche ab!'
 	live_cids = {x['cid'] for x in live}
-	now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds')
+	now_iso = datetime.now(UTC).astimezone().isoformat(timespec='seconds')
 
 	report: dict = {
 		'mode': mode,
@@ -1060,7 +1057,7 @@ def run_sync() -> None:
 		# Mode: sync oder full (mit 1x Retry bei Fehler)
 		meta = None
 		last_err = None
-		for attempt in range(2):
+		for _attempt in range(2):
 			try:
 				open_chat(cid, item['href'])
 				if mode == 'full' or existing_meta is None or existing_meta.get('turns_count') is None:
