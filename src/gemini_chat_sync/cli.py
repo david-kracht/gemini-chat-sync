@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -19,7 +20,7 @@ from gemini_chat_sync import __version__
 from gemini_chat_sync.i18n import DEFAULT_LANG, available_languages, normalize_lang, resolve_lang
 from gemini_chat_sync.sessions import parse_marked_deletions, rebuild_sessions
 
-PROXY_VARS = ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY')
+LOOPBACK_NO_PROXY_HOSTS = ('127.0.0.1', 'localhost', '::1')
 AUTO_CDP_PORTS = (9222, 9223)
 LOCAL_BROWSER_COMMANDS = (
 	'google-chrome-stable',
@@ -82,8 +83,31 @@ def find_browser_use_binary() -> str | None:
 	return shutil.which('browser-use')
 
 
+def _is_loopback_url(url: str) -> bool:
+	host = (urllib.parse.urlparse(url).hostname or '').lower()
+	return host in LOOPBACK_NO_PROXY_HOSTS
+
+
+def _merge_loopback_no_proxy(existing: str | None) -> str:
+	entries = [item.strip() for item in (existing or '').split(',') if item.strip()]
+	seen = {item.lower() for item in entries}
+	for host in LOOPBACK_NO_PROXY_HOSTS:
+		if host not in seen:
+			entries.append(host)
+			seen.add(host)
+	return ','.join(entries)
+
+
 def clean_env(cdp_url: str | None, daemon: str | None) -> dict[str, str]:
-	env = {k: v for k, v in os.environ.items() if k not in PROXY_VARS}
+	"""Prepare subprocess env while preserving all user proxy settings.
+
+	Adds loopback hosts (`127.0.0.1`, `localhost`, `::1`) to `NO_PROXY` / `no_proxy`
+	so local Chrome CDP connections stay direct without bypassing proxies for external traffic.
+	"""
+	env = dict(os.environ)
+	merged_no_proxy = _merge_loopback_no_proxy(env.get('NO_PROXY') or env.get('no_proxy'))
+	env['NO_PROXY'] = merged_no_proxy
+	env['no_proxy'] = merged_no_proxy
 	if cdp_url:
 		env['BU_CDP_URL'] = cdp_url
 	if daemon:
@@ -93,7 +117,9 @@ def clean_env(cdp_url: str | None, daemon: str | None) -> dict[str, str]:
 
 def check_cdp_reachable(cdp_url: str, timeout: float = 3.0) -> tuple[bool, str]:
 	url = cdp_url.rstrip('/') + '/json/version'
-	opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+	opener = (
+		urllib.request.build_opener(urllib.request.ProxyHandler({})) if _is_loopback_url(url) else urllib.request.build_opener()
+	)
 	try:
 		with opener.open(url, timeout=timeout) as resp:
 			data = json.loads(resp.read().decode('utf-8'))

@@ -5,6 +5,15 @@ All notable changes to **gemini-chat-sync** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-06
+
+### Security
+
+- **Loopback-Scoped `NO_PROXY` Instead of Global Proxy Stripping:**
+  - Replaced global removal of `http_proxy` / `https_proxy` / `all_proxy` in `clean_env()` with loopback-only `NO_PROXY` / `no_proxy` (`127.0.0.1`, `localhost`, `::1`), preserving all user proxy settings for external traffic (resolves Snyk skill audit finding `E004`).
+  - Scoped `check_cdp_reachable()` proxy bypass strictly to loopback CDP URLs (`127.0.0.1`, `localhost`, `::1`).
+  - Updated `skills/gemini-chat-sync/SKILL.md`, `wsl2-cdp-setup.md`, and `README.md` to document loopback-scoped `NO_PROXY` behavior.
+
 ## [1.1.1] - 2026-12-06
 
 ### Changed
@@ -55,6 +64,7 @@ Initial stable release of **gemini-chat-sync** — a dual-use CLI and multi-fram
   - Automatic loopback CDP discovery on ports `9222`/`9223` (with isolated port-scoped daemon naming) plus fail-fast local browser preflight checks (`--doctor` and sync runs) so missing local Chrome never triggers broken fallback browser launches.
   - Automatic proxy environment variable stripping for local CDP connections, single-tab hard navigation (`CDP Page.navigate`) to prevent SPA cross-chat DOM bleed, atomic file writes, cross-platform `.sync.lock` concurrency guard, and 1× retry with `SYNC_REPORT` JSON output.
 
+[1.1.2]: https://github.com/david-kracht/gemini-chat-sync/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/david-kracht/gemini-chat-sync/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/david-kracht/gemini-chat-sync/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/david-kracht/gemini-chat-sync/releases/tag/v1.0.0

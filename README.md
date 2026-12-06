@@ -212,7 +212,7 @@ gemini-chat-sync --out-dir ~/gemini-backup --apply-deletes
   - Uploaded text/code attachments and generated/embedded images saved under `attachments/`.
 - **Safe bidirectional deletion:** Delete checkboxes in `sessions.md` (`Delete: [x]` / `Löschen: [x]`) are previewed by default (`--dry-run`); `--apply-deletes` removes chats in Gemini Web while keeping local archives (`deleted_in_web: true`) unless `--purge-local` is explicitly passed.
 - **Internationalization (`--lang`):** English (`en`) default with German (`de`) included and a zero-dependency JSON catalog architecture for adding further languages.
-- **Built-in resilience:** Automatic CDP discovery on `127.0.0.1:9222`/`9223`; single-tab hard navigation (`CDP Page.navigate`) preventing Angular SPA cross-chat DOM bleed; automatic sidebar expansion; atomic writes (`.tmp` → `os.replace`); cross-platform `.sync.lock` concurrency guard; automatic proxy-variable stripping; 1× retry with structured `SYNC_REPORT` JSON output.
+- **Built-in resilience:** Automatic CDP discovery on `127.0.0.1:9222`/`9223`; single-tab hard navigation (`CDP Page.navigate`) preventing Angular SPA cross-chat DOM bleed; automatic sidebar expansion; atomic writes (`.tmp` → `os.replace`); cross-platform `.sync.lock` concurrency guard; loopback-scoped `NO_PROXY` (`127.0.0.1`, `localhost`, `::1`) preserving user proxy settings; 1× retry with structured `SYNC_REPORT` JSON output.
 
 ---
 
@@ -256,7 +256,7 @@ To contribute a new language (e.g. French `fr`):
 - **No local Chrome/Chromium found (e.g., WSL2 / container / headless Linux):** Start Chrome on your host with `--remote-debugging-port=9222` (or `9223`) and a dedicated `--user-data-dir` (auto-detected automatically), pass `--cdp-url`, or install Chromium locally (`browser-use install` / `BH_CHROME_PATH`).
 - **Chrome ignores `--remote-debugging-port`:** Chrome 136+ blocks remote debugging on the default user-data directory. Start Chrome with a separate `--user-data-dir` (see [Option B](#option-b--launch-chrome-with-a-dedicated-profile--cdp-port-recommended-for-isolation)) or enable `chrome://inspect/#remote-debugging` (Option A).
 - **Empty sidebar or login screen:** Make sure you are signed in to [https://gemini.google.com/app](https://gemini.google.com/app) inside the **same** Chrome profile that `gemini-chat-sync` connects to.
-- **`CDP endpoint unreachable`:** Verify the port is listening (`gemini-chat-sync --cdp-url http://127.0.0.1:9222 --doctor`). Corporate/IDE proxy variables (`http_proxy`, `https_proxy`, `all_proxy`) are stripped automatically by `gemini-chat-sync`.
+- **`CDP endpoint unreachable`:** Verify the port is listening (`gemini-chat-sync --cdp-url http://127.0.0.1:9222 --doctor`). `gemini-chat-sync` preserves your proxy variables and adds loopback hosts (`127.0.0.1`, `localhost`, `::1`) to `NO_PROXY` so local CDP traffic stays direct.
 - **Wrong browser or stale session attached:** If an existing `browser-use` daemon is attached to another Chrome instance, pass a fresh `--daemon <name>` (e.g. `--daemon gemini`).
 - **`Another sync is already running` (`.sync.lock`):** Wait for the active sync on that `--out-dir` to finish before starting another run.
 - **Diagnostics:** Run `gemini-chat-sync --doctor` and (for deeper browser-level diagnostics) `browser-use --doctor`.

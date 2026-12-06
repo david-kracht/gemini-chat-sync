@@ -25,4 +25,4 @@ When running `gemini-chat-sync` inside WSL2 while Chrome runs on Windows:
      --daemon win-dev \
      --doctor
    ```
-   `gemini-chat-sync` automatically strips `http_proxy` / `https_proxy` / `all_proxy` environment variables so local CDP traffic is never routed through a corporate or IDE proxy.
+   `gemini-chat-sync` preserves your configured proxy environment variables and only adds loopback hosts (`127.0.0.1`, `localhost`, `::1`) to `NO_PROXY` so local CDP traffic stays direct without bypassing proxies for external traffic.

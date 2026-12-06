@@ -23,7 +23,7 @@ gemini-chat-sync --out-dir <BACKUP_DIR> --doctor
 - Running Chrome CDP endpoints on `127.0.0.1:9222` or `127.0.0.1:9223` (including dedicated Chrome profiles or WSL2 host Chrome) are **auto-detected** automatically.
 - For local desktop Chrome with `chrome://inspect/#remote-debugging`, omit `--cdp-url` and `--daemon`.
 - Output language defaults to English (`--lang en`); pass `--lang de` (or export `GEMINI_SYNC_LANG=de`) for German `sessions.md` / `chat.md` labels.
-- For custom CDP ports/hosts or an explicit daemon name, pass `--cdp-url http://127.0.0.1:<port> --daemon <name>` (or export `BU_CDP_URL` / `BU_NAME`). Proxy environment variables are stripped automatically. See [WSL2 CDP Setup](./references/wsl2-cdp-setup.md) if running inside WSL2 with Windows Chrome.
+- For custom CDP ports/hosts or an explicit daemon name, pass `--cdp-url http://127.0.0.1:<port> --daemon <name>` (or export `BU_CDP_URL` / `BU_NAME`). User proxy settings are preserved; only loopback addresses (`127.0.0.1`, `localhost`, `::1`) are added to `NO_PROXY` for local CDP connections. See [WSL2 CDP Setup](./references/wsl2-cdp-setup.md) if running inside WSL2 with Windows Chrome.
 
 ## Fine-Grained Sync Modes
 

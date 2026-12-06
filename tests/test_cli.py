@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from gemini_chat_sync import cli
-from gemini_chat_sync.cli import PROXY_VARS, BrowserTarget, clean_env, main, parse_cids
+from gemini_chat_sync.cli import BrowserTarget, _is_loopback_url, clean_env, main, parse_cids
 
 
 def test_parse_cids_deduplicates_and_splits() -> None:
@@ -13,15 +13,28 @@ def test_parse_cids_deduplicates_and_splits() -> None:
 	assert parse_cids(None) == []
 
 
-def test_clean_env_strips_proxies_and_sets_cdp(monkeypatch) -> None:
-	for k in PROXY_VARS:
-		monkeypatch.setenv(k, 'http://127.0.0.1:9999')
+def test_clean_env_preserves_proxies_and_scopes_no_proxy_to_loopback(monkeypatch) -> None:
+	proxy_vars = ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY')
+	for k in proxy_vars:
+		monkeypatch.setenv(k, 'http://proxy.corp.local:8080')
+	monkeypatch.setenv('NO_PROXY', 'corp.internal')
+	monkeypatch.delenv('no_proxy', raising=False)
+
 	env = clean_env('http://127.0.0.1:9223', 'win-dev')
-	for k in PROXY_VARS:
-		assert k not in env
+	for k in proxy_vars:
+		assert env[k] == 'http://proxy.corp.local:8080'
+	assert env['NO_PROXY'] == 'corp.internal,127.0.0.1,localhost,::1'
+	assert env['no_proxy'] == 'corp.internal,127.0.0.1,localhost,::1'
 	assert env['BU_CDP_URL'] == 'http://127.0.0.1:9223'
 	assert env['BU_NAME'] == 'win-dev'
-	assert os.environ['http_proxy'] == 'http://127.0.0.1:9999'
+	assert os.environ['http_proxy'] == 'http://proxy.corp.local:8080'
+
+
+def test_is_loopback_url() -> None:
+	assert _is_loopback_url('http://127.0.0.1:9222/json/version')
+	assert _is_loopback_url('http://localhost:9223/json/version')
+	assert _is_loopback_url('http://[::1]:9222/json/version')
+	assert not _is_loopback_url('http://10.0.0.5:9222/json/version')
 
 
 def test_cli_rebuild_only(tmp_path: Path, monkeypatch, capsys) -> None:
