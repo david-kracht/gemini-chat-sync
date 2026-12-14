@@ -5,6 +5,21 @@ All notable changes to **gemini-chat-sync** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-14
+
+### Changed
+
+- **Expose `browser-use` CLI & Companion Skill in Quickstart:**
+  - Updated `README.md` and `skills/gemini-chat-sync/SKILL.md` to install with `uv tool install --with-executables-from browser-use gemini-chat-sync`, exposing both `gemini-chat-sync` and `browser-use` on `PATH` from a single `uv` tool environment.
+  - Documented companion skill installation via `browser-use skill install` and `npx skills add browser-use/browser-use`.
+
+### Security
+
+- **Hardened Skill CDP & Content Boundaries (Snyk `E004` / `W011`):**
+  - Prioritized Chrome's built-in `chrome://inspect/#remote-debugging` (explicit per-session user consent) as the default least-privilege connection in `skills/gemini-chat-sync/SKILL.md`.
+  - Restricted the optional WSL2 CDP guide (`skills/gemini-chat-sync/references/wsl2-cdp-setup.md`) to loopback-only binding (`--remote-debugging-address=127.0.0.1`), isolated profiles, and immediate session teardown after export completes.
+  - Added an explicit untrusted-content boundary in `SKILL.md` so exported chat transcripts and Canvas artifacts are treated strictly as passive data.
+
 ## [1.1.2] - 2026-12-06
 
 ### Security

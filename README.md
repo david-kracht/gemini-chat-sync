@@ -59,6 +59,7 @@ Nothing kills momentum faster than manual copy-paste archaeology across a dozen 
 - **Google Chrome** (or Chromium) signed in to [gemini.google.com/app](https://gemini.google.com/app)
 
 > [`browser-use`](https://pypi.org/project/browser-use/) is installed automatically alongside `gemini-chat-sync` — no separate browser driver setup is required.
+> [`browser-use`](https://pypi.org/project/browser-use/) is bundled as a dependency of `gemini-chat-sync` — installing with `--with-executables-from browser-use` also exposes the `browser-use` CLI directly on your `PATH` (for `browser-use --doctor`, `browser-use skill install`, etc.) with no separate browser driver setup required.
 
 ---
 
@@ -67,15 +68,23 @@ Nothing kills momentum faster than manual copy-paste archaeology across a dozen 
 ### 1. Install CLI & Agent Skill
 
 ```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
 # Install the CLI globally as a uv tool (brings browser-use along automatically)
 uv tool install gemini-chat-sync
+# Install the CLI globally as a uv tool and expose the bundled `browser-use` CLI on PATH
+uv tool install --with-executables-from browser-use gemini-chat-sync
 
 # Install the Agent Skill into all detected agent frameworks
 # (~/.agents, Antigravity, Claude Code, Codex, Copilot, Cursor, Gemini CLI, OpenCode, OpenClaw)
 gemini-chat-sync skill install
 
 # Or install the skill via skills.sh (requires Node >= 22; install the CLI with `uv tool install gemini-chat-sync`)
+# Optional: also install the companion browser-use Agent Skill
+browser-use skill install
+
+# Or install the skills via skills.sh (requires Node >= 22; still install the CLI via uv above)
 npx skills add david-kracht/gemini-chat-sync
+npx skills add browser-use/browser-use
 ```
 
 Need a specific agent framework or project-local skill directory?
@@ -130,11 +139,13 @@ Start Chrome once with an isolated agent profile:
 
 Then:
 1. Sign in to [https://gemini.google.com/app](https://gemini.google.com/app) **once** in that browser window (your session stays persisted in the profile).
+1. Sign in to [https://gemini.google.com/app](https://gemini.google.com/app) **once** in that isolated browser window.
 2. Verify connectivity — `gemini-chat-sync` **auto-detects** Chrome CDP on `127.0.0.1:9222` and `127.0.0.1:9223` automatically:
    ```bash
    gemini-chat-sync --out-dir ~/gemini-backup --doctor
    ```
    *(For any other port or host, pass `--cdp-url http://127.0.0.1:<port> --daemon <name>` or set `BU_CDP_URL` / `BU_NAME`.)*
+3. **Session hygiene:** Close this temporary debugging window once your sync/export finishes so the local CDP port does not remain open persistently.
 
 > **Tip:** Export `GEMINI_SYNC_DIR` (and optionally `GEMINI_SYNC_LANG`, `BU_CDP_URL`, `BU_NAME`) in your shell profile (`~/.bashrc`, `~/.zshrc`, etc.) so neither you nor your AI agent need to repeat these flags:
 > ```bash
